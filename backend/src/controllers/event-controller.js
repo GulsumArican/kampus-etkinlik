@@ -2,11 +2,16 @@ import mongoose from "mongoose";
 import { Event } from "../models/event-model.js";
 import { todayStart } from "../utils/date.js";
 
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v", "owner"];
 
 // Aynı 404 tek yerde
 function notFound(res) {
   return res.status(404).json({ error: { message: "Event not found" } });
+}
+
+// Aynı 403 tek yerde
+function forbidden(res) {
+  return res.status(403).json({ error: { message: "You are not the owner of this event" } });
 }
 
 // GET /events (?search= ve ?category= isteğe bağlı)
@@ -39,10 +44,11 @@ export async function getEventById(req, res, next) {
   }
 }
 
-// POST /events
+// POST /events (token gerekli; owner token'dan gelir)
 export async function createEvent(req, res, next) {
   try {
-    const event = await Event.create(req.body ?? {});
+    // Önce body, sonra owner: body'deki sahte owner ezilir
+    const event = await Event.create({ ...(req.body ?? {}), owner: req.user.id });
     res.status(201).json(event);
   } catch (err) {
     if (err.name === "ValidationError") {
@@ -53,10 +59,15 @@ export async function createEvent(req, res, next) {
   }
 }
 
-// PATCH /events/:id (sadece gönderilen alanlar değişir)
+// PATCH /events/:id (önce bul, 404, sonra sahiplik 403, sonra güncelle)
 export async function updateEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const mevcut = await Event.findById(req.params.id);
+    if (!mevcut) return notFound(res);
+    // owner ObjectId, req.user.id metin: equals ile karşılaştır
+    if (!mevcut.owner.equals(req.user.id)) return forbidden(res);
+
     const body = req.body ?? {};
     if (Object.keys(body).length === 0) {
       return res.status(400).json({ error: { message: "Body is empty" } });
@@ -81,18 +92,19 @@ export async function updateEvent(req, res, next) {
   }
 }
 
-// DELETE /events/:id (204, gövde yok)
+// DELETE /events/:id (önce bul, 404, sonra sahiplik 403, sonra sil)
 export async function deleteEvent(req, res, next) {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
-    const event = await Event.findByIdAndDelete(req.params.id);
-    if (!event) return notFound(res); // ikinci silme de buraya
+    const event = await Event.findById(req.params.id);
+    if (!event) return notFound(res);
+    if (!event.owner.equals(req.user.id)) return forbidden(res);
+    await Event.findByIdAndDelete(req.params.id);
     res.status(204).end();
   } catch (err) {
     next(err);
   }
 }
-
 
 // GET /events/upcoming (bugün ve sonrası, en yakın önce)
 export async function getUpcomingEvents(req, res, next) {
