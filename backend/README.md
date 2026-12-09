@@ -22,6 +22,7 @@ Adres: http://localhost:3000
 | `MONGODB_URI` | MongoDB bağlantı adresi (gerçek adres sadece `.env` içinde) | mongodb://127.0.0.1:27017/kampus |
 | `JWT_SECRET` | Token'ları imzalayan gizli anahtar; uzun ve rastgele olmalı. Yoksa sunucu açılmaz. | buraya-uzun-rastgele-bir-deger-yazin |
 | `JWT_EXPIRES_IN` | Token'ın geçerlilik süresi | 1h |
+| `CORS_ORIGIN` | API'yi tarayıcıdan kullanabilecek tek adres (frontend). Sonunda `/` olmaz. | http://localhost:5173 |
 
 Rastgele secret üretmek için:
 
