@@ -1,12 +1,16 @@
 import { Link } from "react-router-dom";
 import type { CampusEvent } from "../../types/campus-event";
 import { formatDate } from "../../utils/format-date";
+import { useAuth } from "../../context/AuthContext";
 
 interface EventDetailProps {
   event: CampusEvent;
 }
 
 function EventDetail({ event }: EventDetailProps) {
+  const { user } = useAuth();
+  const sahibiMi = user !== null && user._id === event.owner;
+
   return (
     <article className="detay" style={{ backgroundColor: "#fff", padding: "30px", borderRadius: "8px", border: "1px solid #ddd" }}>
       {event.image && (
@@ -29,7 +33,9 @@ function EventDetail({ event }: EventDetailProps) {
 
       <div className="islemler" style={{ marginTop: "20px" }}>
         <Link to="/events" className="buton">← Listeye dön</Link>
-        <Link to={`/admin/${event.id}/edit`} className="buton">Bu etkinliği güncelle</Link>
+        {sahibiMi && (
+          <Link to={`/admin/${event._id}/edit`} className="buton">Bu etkinliği güncelle</Link>
+        )}
       </div>
     </article>
   );
