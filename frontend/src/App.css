@@ -223,6 +223,8 @@ textarea[aria-invalid="true"] {
 
 .mesaj { padding: var(--bosluk); border-radius: var(--kose); }
 .mesaj-basari { background: #e6f4ea; color: #1e6b34; border: 1px solid #a8d5b5; }
+.mesaj-hata { background: #fdecea; color: var(--renk-hata); border: 1px solid var(--renk-hata); margin-bottom: var(--bosluk); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .form-alani { max-width: 600px; margin: 0 auto; }
 .form-linkleri { display: flex; flex-wrap: wrap; gap: var(--bosluk); margin-top: var(--bosluk); }
