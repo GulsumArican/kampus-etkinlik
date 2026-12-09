@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ChangeEvent, CSSProperties, FormEvent } from "react";
 import type { Category, EventFormData, EventFormErrors } from "../../types/campus-event";
 import { validateEvent } from "../../utils/validate-event";
+import { getErrorMessage } from "../../api/client";
+import { ErrorMessage } from "../common/Status";
 
 interface EventFormProps {
   initialData: EventFormData;
   submitText: string;
-  onSubmit: (data: EventFormData) => void;
+  onSubmit: (data: EventFormData) => Promise<void>;
+  submittingText?: string;
 }
 
 const categoryOptions: Category[] = ["Seminer", "Atölye", "Söyleşi", "Yarışma"];
@@ -14,25 +17,40 @@ const groupStyle: CSSProperties = { marginBottom: "20px" };
 const labelStyle: CSSProperties = { display: "block", fontWeight: "bold", marginBottom: "8px" };
 const inputStyle: CSSProperties = { width: "100%", padding: "10px", boxSizing: "border-box" };
 
-function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
+function EventForm({ initialData, submitText, onSubmit, submittingText = "Gönderiliyor…" }: EventFormProps) {
   const [data, setData] = useState<EventFormData>(initialData);
   const [errors, setErrors] = useState<EventFormErrors>({});
+  const [serverError, setServerError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const gonderiliyor = useRef(false); // çift tıklamada ikinci isteği engeller
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     setData({ ...data, [e.target.name]: e.target.value });
   }
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (gonderiliyor.current) return;
     const found = validateEvent(data);
     setErrors(found);
-    if (Object.keys(found).length === 0) {
-      onSubmit(data);
+    if (Object.keys(found).length > 0) return;
+
+    gonderiliyor.current = true;
+    setSubmitting(true);
+    setServerError("");
+    try {
+      await onSubmit(data);
+    } catch (err) {
+      // Hata olursa mesaj göster, yazılanlar silinmez, düğme yeniden açılır
+      setServerError(getErrorMessage(err));
+      gonderiliyor.current = false;
+      setSubmitting(false);
     }
   }
 
   return (
     <form className="form form-alani" onSubmit={handleSubmit} noValidate>
+      {serverError && <ErrorMessage message={serverError} />}
       <div style={groupStyle}>
         <label htmlFor="title" style={labelStyle}>Etkinlik Adı</label>
         <input id="title" name="title" type="text" maxLength={80} value={data.title} onChange={handleChange}
@@ -87,7 +105,7 @@ function EventForm({ initialData, submitText, onSubmit }: EventFormProps) {
         {errors.description && <span className="hata-metni">{errors.description}</span>}
       </div>
 
-      <button type="submit">{submitText}</button>
+      <button type="submit" disabled={submitting}>{submitting ? submittingText : submitText}</button>
     </form>
   );
 }
