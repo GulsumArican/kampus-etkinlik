@@ -30,6 +30,7 @@ function Header() {
   } else if (detailMatch || editMatch) {
     const id = detailMatch?.params.id ?? editMatch?.params.id ?? "";
     const event = findEventById(events, id);
+    title = detailMatch ? "Etkinlik Detayı" : "Etkinlik Güncelle";
     if (event) {
       title = event.title;
       text = `${event.category} · ${event.location}`;

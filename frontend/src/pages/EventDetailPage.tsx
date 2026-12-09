@@ -1,16 +1,40 @@
-import { useParams } from "react-router-dom";
-import { useEvents } from "../context/EventsContext";
-import { findEventById } from "../utils/filter-events";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import EventDetail from "../components/events/EventDetail";
-import NotFoundPage from "./NotFoundPage";
+import { Loading, ErrorMessage } from "../components/common/Status";
+import { getEventById } from "../api/event-service";
+import { getErrorMessage, getErrorStatus } from "../api/client";
+import type { CampusEvent } from "../types/campus-event";
 
 function EventDetailPage() {
-  const { id } = useParams();
-  const { events } = useEvents();
-  const event = findEventById(events, id ?? "");
+  const { id = "" } = useParams();
+  const [result, setResult] = useState<{ id: string; event: CampusEvent | null; error: string } | null>(null);
 
-  if (!event) return <NotFoundPage />;
+  // Detay listeden bulunmaz; id ile API'den istenir
+  useEffect(() => {
+    getEventById(id)
+      .then((data) => setResult({ id, event: data, error: "" }))
+      .catch((err) => setResult({
+        id,
+        event: null,
+        error: getErrorStatus(err) === 404 ? "Etkinlik bulunamadı." : getErrorMessage(err),
+      }));
+  }, [id]);
 
+  // Bu id için yanıt gelmediyse hâlâ yükleniyor
+  const loading = result === null || result.id !== id;
+  const event = loading ? null : result.event;
+  const error = loading ? "" : result.error;
+
+  if (loading) return <Loading />;
+  if (error || !event) {
+    return (
+      <section>
+        <ErrorMessage message={error || "Etkinlik bulunamadı."} />
+        <Link to="/events" className="buton">← Listeye dön</Link>
+      </section>
+    );
+  }
   return <EventDetail event={event} />;
 }
 

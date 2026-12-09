@@ -15,7 +15,7 @@ function EventCard({ event }: EventCardProps) {
       <p>Yer: {event.location}</p>
       <p>Kontenjan: {event.capacity} kişi</p>
       <p>{event.description}</p>
-      <Link to={`/events/${event.id}`} className="detay-link">
+      <Link to={`/events/${event._id}`} className="detay-link">
         Detayları gör
       </Link>
     </article>
